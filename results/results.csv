@@ -1,0 +1,6 @@
+system,wh_per_pick,kwh_per_100k_picks
+autostore,0.9,90
+amr_tote,2.4,240
+human_meta,4.2,420
+kiva_rack,6.8,680
+humanoid,18,1800

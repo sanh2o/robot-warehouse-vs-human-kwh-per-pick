@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dailyKwh, dailyCostUsd } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('5 fulfillment architectures listed', () => assert.equal(data.systems.length, 5));
+test('100k picks @ 0.9 Wh = 90 kWh', () => assert.equal(dailyKwh(100000, 0.9), 90));
+test('humanoid uses 20x cube grid energy', () => assert.equal(data.systems[4].wh_pick / data.systems[0].wh_pick, 20));
+test('cube grid beats human metabolic energy', () => assert.ok(data.systems[0].wh_pick < data.systems[2].wh_pick));
+test('wheeled pod carrier uses > 2x light AMR', () => assert.ok(data.systems[3].wh_pick / data.systems[1].wh_pick > 2.5));
+test('dailyCostUsd = dailyKwh * price', () => assert.ok(Math.abs(dailyCostUsd(100000, 6.8, 0.15) - 102) < 1e-9));
+test('zero picks yields zero kWh', () => assert.equal(dailyKwh(0, 18), 0));
+test('cost scales linearly with picks', () => assert.equal(dailyCostUsd(200000, 2, 0.14) / dailyCostUsd(100000, 2, 0.14), 2));
+test('systems sorted ascending by wh_pick', () => { for(let i=0;i<4;i++) assert.ok(data.systems[i].wh_pick < data.systems[i+1].wh_pick); });
+test('100k cube picks cost < $15/day in power', () => assert.ok(dailyCostUsd(100000, 0.9, 0.14) < 15));
+test('100k humanoid picks cost > $250/day', () => assert.ok(dailyCostUsd(100000, 18, 0.14) > 250));
+test('all wh_pick positive', () => data.systems.forEach(s => assert.ok(s.wh_pick > 0)));
